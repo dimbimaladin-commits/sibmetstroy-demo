@@ -1,0 +1,23 @@
+.cabin-canvas{position:relative;width:100%;isolation:isolate;aspect-ratio:1.34;min-height:278px;max-height:clamp(345px,59vh,580px);user-select:none;overflow:hidden}
+.big-image>.cabin-canvas{max-height:68vh}
+.cabin-canvas canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.cabin-canvas canvas:active{cursor:grabbing}
+.cabin-canvas canvas:focus-visible{outline:2px solid var(--orange);outline-offset:-3px}
+.cabin-canvas button{display:inline-flex;align-items:center;justify-content:center;line-height:1;background:#fffffff5;border:1px solid #14223314;color:#222831;box-shadow:0 2px 6px #10253323;cursor:pointer}
+.cabin-canvas [hidden]{display:none}
+.cabin-dots button{position:absolute;width:27px;height:27px;font-size:21px;font-weight:400;border-radius:50%;transform:translate(-50%,-50%);padding:0 0 2px}
+.cabin-dots button:before{content:'';position:absolute;inset:-5px}
+.cabin-canvas button:focus-visible,.cabin-dots button[aria-expanded=true]{background:var(--ink);color:#fff}
+.cabin-dots button[aria-expanded=true]{transform:translate(-50%,-50%) rotate(45deg)}
+.cabin-orbit{position:absolute;right:13px;bottom:11px;display:flex;gap:7px}
+.cabin-orbit button{height:34px;padding-inline:12px;border-radius:9px;font-size:12px;font-weight:650}
+.cabin-orbit button:first-child{width:34px;padding:0 0 2px;font:23px Arial,sans-serif}
+.cabin-label{position:absolute;z-index:2;max-width:min(238px,calc(100% - 12px));padding:12px 14px;border-radius:11px;background:#1d232bf7;color:white;box-shadow:0 4px 14px #10253324;font-size:12px;line-height:1.45;cursor:pointer}
+.cabin-label strong{display:block;font-size:13px;margin-bottom:3px}
+.cabin-label span{color:#eef2f4}
+@media (hover:hover){.cabin-canvas button:hover{background:#24292f;color:#fff}}
+@media (max-width:560px){
+ .cabin-canvas{aspect-ratio:1.13}
+ .cabin-dots button{width:25px;height:25px;font-size:20px}
+ .cabin-orbit{bottom:6px;right:8px;gap:5px}
+}

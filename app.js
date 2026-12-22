@@ -1,11 +1,17 @@
 import {saveTest} from './receipt.js'
 import {icon as i} from './icons.js'
 import {mountResort} from './resort.js'
+import {sendToBase,moduleTitle,foundationObject,grillBox} from './cabins.js'
+import {cabinPlan} from './cabinPlan.js'
 import {objects,sides,models,packages,initialPlan,vertical,evaluate,fmt,sketch,checkContacts,checkFile} from './domain.js'
 
 import {mountHome,homeSummary,loadDraft,saveDraft,pileMarkup,bindPiles,downloadPlan,costBox} from './calculators.js'
 import {homeKeys,defaultHome,transfer} from './rates.js'
 import {estimatePiles,normalizeBudget,cleanBudget} from './piles.js'
+import {blockedSelection,markChanged} from './piles.js'
+import {bindTransport,updateSite,routeReady,bindSiteGallery} from './pileOptions.js'
+import {bindPileInfo} from './pileInfo.js'
+import {mountAxes} from './axisEditor.js'
 import {withMarks} from './domain.js'
 import {withDemoGrid,demoPitches} from './domain.js'
 import {markKey,markByKey,defaultDemo,markName,fromModule} from './piles.js'
@@ -33,6 +39,8 @@ const source=(()=>{
   return {...data,page:location.pathname}
 })()
 const modal=$('#modal')
+bindPileInfo()
+bindSiteGallery()
 function showModal(title,content,wide=false){
   $('#dialog-content').innerHTML=`<h2 id="dialog-title">${title}</h2>${content}`
   modal.classList.toggle('wide',wide)
@@ -66,7 +74,7 @@ document.addEventListener('click',e=>{
   }
   if(menuOpen)setMenu(false)
   if(e.target.closest('[data-policy]')){
-   showModal('Обработка данных','<p>Перед вами демонстрационная версия. Используйте вымышленные контакты и тестовый файл.</p><p>Проверка формы выполняется в браузере без отправки данных. Контакты, комментарий и файл остаются в памяти этой страницы до перезагрузки. Источник перехода и рекламные метки хранятся в браузере в течение сеанса вкладки.</p><p>Компания не получает заявку и не связывается с вами.</p>')
+   showModal('Обработка данных','<p>Перед вами демонстрационная версия. Используйте вымышленные контакты и тестовый файл.</p><p>Заявка проверяется в браузере без отправки данных. Смета базы остаётся в браузере.</p><p>Для отдельного расчёта доставки по кнопке «Рассчитать» адрес передаётся в Photon, координаты — в OSRM. Используйте публичный адрес без личных данных. Результат хранится в памяти сервера до 30 минут. Контакты, комментарий и файл остаются в памяти этой страницы до перезагрузки. Источник перехода и рекламные метки хранятся в браузере в течение сеанса вкладки.</p><p>Компания не получает заявку и не связывается с вами.</p>')
   }
   if(e.target.closest('[data-guide]')){
    const sample=evaluate({object:'house',length:8,width:6,extension:{side:'right',span:3,depth:3,position:100}}).value
@@ -76,14 +84,14 @@ document.addEventListener('click',e=>{
   }
 })
 let currentSlide=0
+const slides=$$('[data-slide]'),slideBar=$('.slide-tools .bar')
+slideBar?.style.setProperty('--slide-count',slides.length)
 for(const button of $$('[data-switch]')){
   button.onclick=()=>{
-    const slides=$$('[data-slide]')
     currentSlide=(currentSlide+Number(button.dataset.switch)+slides.length)%slides.length
     slides.forEach((s,k)=>s.hidden=k!==currentSlide)
-    $('#counter').textContent='0'+(currentSlide+1)
-    $('.hero').classList.toggle('second',currentSlide===1)
-    $('.hero').classList.toggle('third',currentSlide===2)
+    $('#counter').textContent=String(currentSlide+1).padStart(2,'0')
+    slideBar.style.setProperty('--slide-index',currentSlide)
   }
 }
 
@@ -147,7 +155,7 @@ function planEditor(){
  <div class="panel editor">
   <div class="dimensions"><div class="pair">${valueInput('length','Длина, м',plan.length)}${valueInput('width','Ширина, м',plan.width)}</div></div>
   <div class="drawing"><div class="draw-header">План сверху <button type="button" data-sum-jump hidden></button><strong data-area></strong></div><div class="draft"></div><div class="legend"></div>
-  <div class="draw-tools"><small>Нажмите на размер, чтобы изменить его. Пристройку можно двигать по стене.</small>${btn('zoom','Увеличить','enlarge','quiet mini')}</div></div>
+  <div class="draw-tools"><small>Нажмите на размер, чтобы изменить его. Пристройку можно двигать по стене.</small>${btn('zoom','Увеличить','enlarge','quiet mini')}</div><div data-axes-host></div></div>
   <div class="ext-box">${extensionEditor()}</div>
   <div class="estimate-options" data-live-grid></div>
   ${upload()}
@@ -160,6 +168,20 @@ function syncPlan(){
  const panel=$('[data-live-grid]',builder)
  const open=$('.grid-info',panel)?.open
  panel.innerHTML=gridEditor(v)
+ if(automatic)bindTransport(panel,costs,()=>{
+   if(!panel.isConnected)return
+   const next=refreshBudget()
+   const fragment=document.createElement('div')
+   fragment.innerHTML=gridEditor(next)
+   for(const selector of ['.sample-result','.grid-info']){
+     const current=$(selector,panel),updated=$(selector,fragment)
+     if(!current||!updated)continue
+     if(current.open)updated.open=true
+     current.replaceWith(updated)
+   }
+   const sum=$('[data-demo-total]',panel)
+   if(sum)$('[data-sum-jump]',step).textContent=costs.qty+' шт. · '+sum.textContent
+ })
  if(open&&$('.grid-info',panel))$('.grid-info',panel).open=true
  $('[data-action=zoom]').disabled=!v
  $('[data-action=undo]').disabled=!history.length
@@ -185,6 +207,7 @@ function syncPlan(){
  jump.textContent=sum?costs.qty+' шт. · '+sum.textContent:''
  $('.draft').innerHTML=v?sketch(v):`<p class="placeholder">Проверьте размеры, чтобы увидеть план.</p>`
  $('.legend').innerHTML=v?`<span>${v.objectName}</span>${v.extension?'<span>Пристройка</span>':''}`:''
+ bindAxes(v)
 }
 function remember(){
  const last=history.at(-1)
@@ -206,11 +229,27 @@ function summary(v,compact=false){
 }
 let costs=cleanBudget(),checkedBudget=cleanBudget(),hasPlan=false,marking=loadDraft('marks')
 let automatic=true,pitch=2,manualQty='',gridError=''
+let axes=null,axisKey=''
+const shapeKey=v=>JSON.stringify([v.length,v.width,v.extension,pitch])
+function bindAxes(v){
+ const host=$('[data-axes-host]',step)
+ if(!host)return
+ host.replaceChildren()
+ if(!v?.demoGrid)return
+ mountAxes(host,v,value=>{
+   axes=value
+   axisKey=axes?shapeKey(v):''
+   if(page===2)syncPlan()
+   else go(3,false,false)
+   $('[data-edit-axes]',step)?.focus({preventScroll:true})
+ })
+}
 function persistMode(){
  if(!hasPlan)return
- saveDraft('gridOptions',{automatic,pitch,manualQty})
+ saveDraft('gridOptions',{automatic,pitch,manualQty,axes,axisKey})
 }
 function forgetGrid(){
+ axes=null;axisKey=''
  automatic=true
  pitch=2
  manualQty=''
@@ -219,6 +258,7 @@ function forgetGrid(){
 }
 function changeMode(auto){
  if(auto===automatic)return
+ axes=null;axisKey=''
  if(auto)manualQty=costs.qty
  else costs.qty=manualQty
  automatic=auto
@@ -227,7 +267,8 @@ function changeMode(auto){
 function gridDrawing(v){
  gridError=''
  if(!v||!automatic)return v
- try{return withDemoGrid(v,pitch,markName(costs))}
+ if(axes&&axisKey!==shapeKey(v)){axes=null;axisKey=''}
+ try{return withDemoGrid(v,pitch,blockedSelection(costs)?'':markName(costs),axes)}
  catch(err){gridError=err.message;return v}
 }
 function refreshBudget(){
@@ -280,6 +321,7 @@ function attachCosts(root){
      if(initial)return
      if(!v)return
      automatic=false
+     axes=null;axisKey=''
      costs={...target}
    }
    checkedBudget=v
@@ -311,7 +353,7 @@ function startPlan(v,d=defaultDemo(v.object)){
  go(2)
 }
 function gate(){
- return checkedBudget&&((!costs.byKm&&!['head','shipping','extra','tie'].some(k=>costs[k]!==''))||checkedBudget.qty)
+ return checkedBudget&&(!['head','shipping','extra','tie'].some(k=>costs[k]!=='')||checkedBudget.qty)
 }
 function focusError(){
  const t=$('[data-pile-result]',builder)
@@ -323,12 +365,12 @@ function costEditor(v){
  return `<div class="budget-edit">
  ${modeButtons(automatic)}
  ${automatic?`<div class="grid-title"><h4>На макете · ${v.demoGrid.points.length} шт.</h4>${compareTrigger}</div>
- ${demoControls(costs,pitch)}${demoNote}`:`<div class="config-head"><h4>По вашему проекту</h4>${btn('no-cost','Без сметы','close','quiet mini')}</div>
+ ${demoControls(costs,pitch,v.demoGrid.customAxes)}${demoNote}`:`<div class="config-head"><h4>По вашему проекту</h4>${btn('no-cost','Без сметы','close','quiet mini')}</div>
  <small>Введите количество или отметьте сваи на схеме. При изменении контура проверьте количество заново.</small>`}
  ${pileMarkup()}</div>`
 }
 function planPreview(v){
- return `<div class="draft">${sketch(v)}</div>${summary(v)}
+ return `<div class="draft">${sketch(v)}</div><div data-axes-host></div>${summary(v)}
  <div class="plan-actions">${btn('marks',v.demoGrid?'Изменить точки':v.marks?'Изменить отметки':'Отметить сваи на плане','layers','quiet mini')}
  ${btn('zoom','Увеличить','enlarge','quiet mini')}</div>`
 }
@@ -343,6 +385,7 @@ function result(){
 }
 function go(n,scroll=true,push=true){
  if(!builder||sending)return
+ if(n>page&&page>=2&&!routeReady(step,n===3))return
  if(n>2&&!evaluate(plan).value)n=2
  if(n>2&&marking&&marking.outline!==JSON.stringify(evaluate(plan).value)){
    clearMarks();manualQty='';if(!automatic)costs.qty=''
@@ -372,7 +415,7 @@ function go(n,scroll=true,push=true){
  step.innerHTML=n===1?firstHTML:n===2?planEditor():n===3?result():requestForm()
  if(n===1)updateResume()
  if(n===2)syncPlan()
- if(n===3&&$('[data-pile-calc]',step))attachCosts(step)
+ if(n===3&&$('[data-pile-calc]',step)){attachCosts(step);bindAxes(drawing())}
  refreshFile(builder)
  if(scroll){step.focus({preventScroll:true});scrollToBlock(builder)}
 }
@@ -417,7 +460,7 @@ if(builder){
    if(e.target.closest('[data-show-marks]')){
      if(automatic&&costs.qty&&!costs.own){
        if(!checkedBudget&&page===3){focusError();return}
-       showMarkTable(showModal,step,costs.qty,costs.install,costs.head)
+       showMarkTable(showModal,step,costs.qty,costs.install,costs.head,costs.soil)
      }
      return
    }
@@ -438,7 +481,7 @@ if(builder){
      <div class="quick-actions"><button type="button" class="btn orange" data-quick-download>${i('save',17)} Скачать расчёт</button>
      <button type="button" class="btn quiet" data-start>К выбору объекта ${i('arrow',17)}</button></div>`)
      attachCosts(modal)
-     $('[data-quick-download]',modal).onclick=()=>{if(checkedBudget?.qty)downloadPiles(checkedBudget)}
+     $('[data-quick-download]',modal).onclick=()=>{if(checkedBudget?.qty&&routeReady(modal))downloadPiles(checkedBudget)}
    }
  })
  for(const b of $$('[data-template]'))b.onclick=()=>{
@@ -458,6 +501,13 @@ if(builder){
    const d=loadDraft('gridOptions')
    automatic=d?d.automatic===true:!costs.qty
    if(demoPitches.includes(d?.pitch))pitch=d.pitch
+    if(automatic&&d?.axes){
+      const savedPlan=evaluate(loadDraft('plan')).value
+      if(savedPlan&&shapeKey(savedPlan)===d.axisKey){
+        axes=withDemoGrid(savedPlan,pitch,'',d.axes).demoGrid.axes
+        axisKey=d.axisKey
+      }
+    }
    manualQty=automatic?normalizeBudget({qty:d?.manualQty??''}).qty:costs.qty
  }catch{resetBudget()}
  updateResume=resumeButton
@@ -484,7 +534,7 @@ if(builder){
    const h={...defaultHome(id),depth:Number(params.get('depth'))}
    const v=evaluate(transfer(h)).value
    if(v){
-     const d=defaultDemo()
+     const d=defaultDemo(v.object)
      const selected=params.get('mark')
      if(selected){
        const transferMark=fromModule(selected)
@@ -512,13 +562,29 @@ if(builder){
  })
 
  builder.addEventListener('focusout',e=>{if(editing===e.target)editing=null})
+ function selectSite(t){
+   if(!automatic||sending||t.closest('[data-pile-controls]'))return
+   const extras=$('details.additional',step)?.open
+   updateSite(costs,t)
+   if(page===2)syncPlan()
+   else go(page,false,false)
+   if(extras&&$('details.additional',step))$('details.additional',step).open=true
+   const k=t.dataset.siteField
+   $(k?'[data-site-field='+k+']':'[data-demo-key=mark]',step)?.focus({preventScroll:true})
+ }
+ builder.addEventListener('site-mark',e=>selectSite(e.target))
+ builder.addEventListener('click',e=>{
+   if(e.target.matches('[data-auto-mark],[data-force-mark]'))selectSite(e.target)
+ })
  builder.addEventListener('change',e=>{
+   if(e.target.dataset.siteField){selectSite(e.target);return}
    const key=e.target.dataset.demoKey
    if(key&&automatic){
      const d={...costs,pitch}
      changeDemo(d,e.target)
      pitch=d.pitch
      Object.assign(costs,markByKey(markKey(d)),{install:d.install})
+      if(key==='mark')markChanged(costs)
      const extras=$('details.additional',step)?.open
      if(page===2)syncPlan()
      else go(page,false,false)
@@ -564,7 +630,7 @@ if(builder){
       if(page===2&&lead.fileError){$('.uploader input').focus();return}
       go(page+1);break
     case 'undo':if(history.length){plan=history.pop();go(2,false)}break
-    case 'reset':remember();plan=initialPlan(plan.object);go(2,false);break
+    case 'reset':remember();axes=null;axisKey='';plan=initialPlan(plan.object);go(2,false);break
     case 'add':{
       remember()
       const length=Number(String(plan.length).replace(',','.'))
@@ -576,6 +642,7 @@ if(builder){
     case 'no-cost':resetBudget();automatic=false;go(4);break
     case 'marks':{
       plotMarks(modal,showModal,drawing(),points=>{
+        axes=null;axisKey=''
         automatic=false
         manualQty=costs.qty=points.length||''
         marking=points.length?{points,outline:JSON.stringify(evaluate(plan).value)}:null
@@ -590,7 +657,7 @@ if(builder){
       if(v)showModal('Эскиз сверху','<div class="big-image">'+sketch(v,'zoom')+'</div><p>'+fmt(v.area)+' м² · '+v.objectName+'</p>',true)
       break
     }
-    case 'export':if(gate())downloadPlan(drawing(),checkedBudget);else focusError();break
+    case 'export':if(!routeReady(step))break;if(gate())downloadPlan(drawing(),checkedBudget);else focusError();break
     case 'download':{
       const data=sketch(drawing())
       const link=document.createElement('a')
@@ -639,44 +706,23 @@ const configurator=resort?mountResort(resort,{
    $('aside',request).innerHTML=homeSummary(h)
  }
 }):null
-function floorPlan(m){
- const w=m.length*96,h=m.width*96,x=(740-w)/2,y=93
- const details=m.rooms.length>1?`<path d="M398 0v135h178 M398 190v98 M398 135a55 55 0 0 0 55 55h-55" stroke="#293741" stroke-width="5" fill="none"/>
- <text x="482" y="77">С/у</text><text x="482" y="220">Кухня</text>`:''
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 486" role="img" aria-label="Пример планировки. ${m.rooms.join(', ')}">
- <rect width="740" height="486" fill="#f3f5f6"/>
- <g transform="translate(${x} ${y})" font-family="Inter, sans-serif" font-size="24" fill="#2a333b" text-anchor="middle">
- <rect width="${w}" height="${h}" fill="#ffefe4" stroke="#293741" stroke-width="9"/>
- <path d="M42 0h150 M92 ${h}h90" stroke="#8ca7b6" stroke-width="10"/>
- <path d="M224 ${h}h80" stroke="#f3f5f6" stroke-width="11"/><path d="M224 ${h}v-80a80 80 0 0 1 80 80" fill="none" stroke="#ee5a16" stroke-width="3"/>
- <text x="194" y="148">${m.rooms[0]}</text>${details}
- <path d="M0 -12v-25m0 12h${w}m0 -12v25M-12 0h-26m13 0v${h}m-13 0h26" fill="none" stroke="#69747f" stroke-width="2"/>
- <text x="${w/2}" y="-42">${m.length} м</text><text transform="translate(-41 144) rotate(-90)">${m.width} м</text>
- <text x="${w/2}" y="346" font-size="21">Пример планировки · ${m.length*m.width} м²</text></g></svg>`
-}
-for(const card of $$('.model')){
+for(const card of $$('.cab-card')){
  const id=card.dataset.model,m=models[id]
- const select=$('select',card),imageBtn=$('.gallery-image',card)
- const tabs=$$('[data-photo]',card)
- let k=0
- function image(){
-  return k===2?floorPlan(m):`<img width="764" height="508" src="./${id}-${k+1}.jpg" alt="${m.title}, ${k?'интерьер':'фасад'}">`
+ const h={...defaultHome(id),pileDemo:defaultDemo(foundationObject(id))}
+ const title=moduleTitle(id)+' · '+fmt(m.length*m.width)+' м²'
+ $('.cab-picture',card).onclick=()=>showModal(title,'<div class="big-image"><img src="/sibmetstroy-demo/assets/'+id+'.jpg" alt="Фасад '+(id==='sauna'?'бани':'дома')+' «'+m.title+'»"></div><small>Визуализация проекта</small>',true)
+ $('.cab-plan',card).onclick=()=>{
+   showModal(title,'<div class="big-image cab-diagram">'+cabinPlan(h,'catalogPlan')+'</div><p>'+m.description+'</p><button class="btn orange" type="button" data-open-cabin>Открыть в 3D '+i('arrow')+'</button>',true)
+   $('[data-open-cabin]').onclick=()=>{modal.close();configurator.choose(id,'finish')}
  }
- function display(n){
-   k=(n+3)%3
-   imageBtn.innerHTML=image()+`<span>${i('enlarge',18)}</span>`
-   $('.sample',card).textContent=k===2?'Пример':'Визуализация'
-   tabs.forEach((b,index)=>b.setAttribute('aria-pressed',String(index===k)))
- }
- tabs.forEach((b,n)=>b.onclick=()=>display(n))
- $('.prev',card).onclick=()=>display(k-1)
- $('.next',card).onclick=()=>display(k+1)
- imageBtn.onclick=()=>showModal(m.title+' · '+tabs[k].textContent,`<div class="big-image">${image()}</div><small>Демонстрационная визуализация</small>`,true)
- select.onchange=()=>{
-   $('.package-note',card).textContent=packages[select.value][1]
- }
- $('[data-request]',card).onclick=()=>configurator.choose(id,select.value)
+ $('[data-request]',card).onclick=()=>configurator.choose(id,'finish')
+ $('[data-add-unit]',card).onclick=()=>sendToBase(h)
 }
+const grill=$('#grill')
+if(grill)import('./grill.js').then(({mountGrill})=>mountGrill(grill,{add:()=>sendToBase({model:'grill'})})).catch(()=>{
+ grill.innerHTML='<h2>Гриль-бокс 2 × 2 м</h2><p>Закрытая мангальная зона с раскрывающимся фасадом · '+fmt(grillBox.price)+' ₽</p><button type="button" class="btn dark">Добавить на базу</button>'
+ $('button',grill).onclick=()=>sendToBase({model:'grill'})
+})
 function requestForm(){
  const input=(key,title,type='text',limit=80,autocomplete='off',placeholder='')=>`<label class="field">${title} *
  <input type="${type}" name="${key}" value="${esc(lead.contacts[key])}" maxlength="${limit}" autocomplete="${autocomplete}" placeholder="${placeholder}" required aria-describedby="err-${key}">${err(key)}</label>`
@@ -739,7 +785,7 @@ document.addEventListener('submit',async e=>{
    const {value}=evaluate(plan)
    if(!value){go(2);return}
    data.plan=value
-   if(automatic)data.autoPitch=pitch
+   if(automatic){data.autoPitch=pitch;if(axes)data.axes=axes}
    else if(drawing().marks)data.marks=drawing().marks
    if(checkedBudget?.qty)data.budget=checkedBudget
  }else{
@@ -756,7 +802,7 @@ document.addEventListener('submit',async e=>{
   const result=await saveTest(data,lead.file,controller.signal)
   if(!result.ok){
    if(result.fields)markErrors(form,result.fields)
-   box.textContent=result.message||'Нет подтверждения приёма. Повторите попытку.'
+   box.textContent=result.message||'Проверьте данные формы и повторите попытку.'
    return
   }
   const target=builder?step:request

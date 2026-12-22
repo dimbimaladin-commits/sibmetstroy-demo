@@ -1,0 +1,104 @@
+/* Локальные разделы модулей и базы используют общую сетку, шрифт и палитру сайта. */
+.cab-head,.cab-title,.cab-actions{display:flex;align-items:center;gap:12px}
+.cab-head,.cab-title{justify-content:space-between}
+.cab-head{margin-bottom:clamp(20px,2.4vw,36px);align-items:flex-end}
+.cab-head .lead{margin-bottom:0}
+.cab-head .btn{flex:none}
+.cabin-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,1.6vw,28px)}
+.cab-card{min-width:0;display:flex;flex-direction:column}
+.cab-cover{position:relative}
+.cab-picture,.cab-picture img{display:block;width:100%;border-radius:var(--rad);overflow:hidden}
+.cab-picture img{aspect-ratio:3/2;height:auto;object-fit:cover;transition:transform .35s ease}
+.cab-picture{cursor:zoom-in}
+.cab-picture:hover img{transform:scale(1.035)}
+.cab-plan{position:absolute;bottom:5%;right:3.5%;display:grid;place-items:center;box-shadow:0 3px 20px #1114;background:#fff;border-radius:8px;padding:4px;width:25%;aspect-ratio:1;cursor:zoom-in}
+.cab-plan>svg{width:100%;max-height:100%;height:auto}
+.cab-plan span{position:absolute;right:-4px;bottom:-4px;color:#fff;background:var(--ink);border-radius:50%;width:23px;height:23px;display:grid;place-items:center}
+.cab-plan:hover span{background:var(--deep)}
+.cab-title{margin:21px 0 8px}
+.cab-title h3,.cab-price{font-size:clamp(23px,2vw,32px);font-weight:650;letter-spacing:-.043em;line-height:1.13;margin:0}
+.cab-title span{font-size:17px;font-weight:600;letter-spacing:-.025em}
+.cab-card>p{margin:0 0 21px;color:var(--muted);font-size:clamp(15px,1.1vw,17px);line-height:1.52}
+.cab-price{margin-top:auto;font-size:clamp(22px,1.85vw,30px)}
+.cab-actions{margin-top:20px;gap:9px}
+.cab-actions .btn{padding:0 12px;min-height:47px;font-size:15px;flex:auto;white-space:nowrap;gap:6px}
+.cab-foot{display:block;margin-top:24px;color:var(--muted);line-height:1.45}
+.cab-diagram svg{max-height:62vh}
+#constructor .size-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+#constructor .size-strip button{display:flex;justify-content:center;align-items:center;gap:12px;min-width:0}
+#constructor .size-strip b{font-size:20px}
+#constructor .size-strip span{font-size:16px}
+#constructor .house-sketch>.cabin-canvas svg{min-height:0;max-height:none;width:auto;height:auto}
+#constructor .home-actions{display:grid;gap:9px;grid-template-columns:1fr}
+#constructor .home-actions button{width:100%;white-space:normal;line-height:1.2}
+#constructor .house-sketch{background:#f8f9fa}
+#constructor .house-sketch>svg{margin:12px auto}
+#constructor .fact-strip{border-top:1px solid var(--line)}
+#constructor .config-grid{align-items:flex-start}
+#constructor,#grill,#catalog,#tab,#sauna{scroll-margin-top:100px}
+#resort .base-metrics{grid-template-columns:.75fr 1.2fr 1fr 1fr}
+#resort .base-spec,#resort .base-visual{min-width:0}
+#resort .base-visual{position:static}
+#resort .lodge{justify-content:flex-start;padding:12px 0}
+#resort .lodge-step{margin-left:auto}
+.lod-pic,.lod-grill{height:47px;width:59px;display:grid;place-items:center;flex:none;border-radius:7px;overflow:hidden;background:var(--soft);color:var(--ink)}
+.lod-pic img,.lod-grill img{width:100%;height:100%;object-fit:cover}
+.base-import{margin-top:12px;font-size:14px;line-height:1.45;background:#fff3ec;color:#893804;border-radius:9px;padding:12px}
+.base-unit{display:flex;align-items:center;justify-content:space-between;padding:10px 0;gap:8px;border-bottom:1px solid var(--line);font-size:14px}
+.base-unit p{margin:0;font-size:13px;color:var(--muted);line-height:1.42}
+.base-unit button{padding:7px;color:var(--deep);font-weight:600}
+#resort [data-units]{max-height:320px;overflow:auto}
+#resort .base-sum strong{overflow-wrap:anywhere}
+.base-summary-pic svg{width:100%;height:auto;max-height:320px}
+@media(min-width:1181px) and (max-width:1380px){
+ .cab-actions .btn{font-size:14px;padding-inline:8px;gap:4px}
+}
+@media(max-width:1180px){
+ .cabin-cards{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:36px}
+}
+@media(max-width:1110px){
+ .cab-actions .btn{font-size:14px;padding-inline:9px;min-height:44px}
+ .cab-actions .btn:first-child svg{display:none}
+}
+@media(max-width:900px){
+ #constructor .size-strip button{flex-direction:column;gap:4px}
+ .cab-head{align-items:start;flex-direction:column}
+ .cab-actions .btn{font-size:13px;padding-inline:6px}
+ .cab-actions .btn svg{display:none}
+ .cab-plan{width:28%}
+}
+@media(max-width:760px){
+ .cabin-cards{grid-template-columns:1fr;gap:38px}
+ .cab-title{margin:17px 0 7px}
+ .cab-price{font-size:24px}
+ .cab-card>p{margin-bottom:15px}
+ .cab-actions .btn{font-size:15px}
+ .cab-actions .btn svg,.cab-actions .btn:first-child svg{display:block}
+ #constructor .size-strip button{flex-direction:column;gap:4px;padding-block:10px}
+ #constructor .size-strip b{font-size:17px}
+ #constructor .size-strip span{font-size:14px}
+ #constructor,#grill,#catalog,#tab,#sauna{scroll-margin-top:80px}
+}
+@media(max-width:560px){
+ #constructor .size-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #constructor .size-strip button{flex-direction:row;gap:7px}
+ #constructor .size-strip span{font-size:13px}
+ #resort .base-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
+ #resort .base-metrics>div:nth-child(3){padding-left:0;border-left:none}
+}
+@media(max-width:440px){
+ #constructor .view-tabs button{font-size:13px;padding-inline:9px;gap:4px}
+ #constructor .view-tabs button svg{display:none}
+ .lod-pic,.lod-grill{height:36px;width:39px}
+ #resort .lodge{gap:7px}
+ #resort .lodge small{font-size:11px}
+ #resort .lodge h4{font-size:14px}
+ #resort .lodge-step button{width:31px;height:40px}
+}
+@media(max-width:360px){
+ #constructor .size-strip button{flex-direction:column;gap:3px}
+ .cab-actions .btn svg,.cab-actions .btn:first-child svg{display:none}
+ .lod-pic,.lod-grill{display:none}
+ #constructor .view-tabs button{padding-inline:6px}
+}
+@media(prefers-reduced-motion:reduce){.cab-picture img{transition:none}}

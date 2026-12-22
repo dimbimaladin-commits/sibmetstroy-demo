@@ -459,11 +459,33 @@ dialog.wide .big-image svg{max-height:66vh}
 @media(min-width:971px) and (max-width:1060px){
  header nav{gap:12px}
 }
+/* Дополнительное направление в меню. Логотип и кнопка сохраняют исходные размеры. */
+@media(min-width:971px){
+ .with-yard .brand::after{display:none}
+ .with-yard .brand{min-width:clamp(120px,11vw,152px)}
+ .with-yard .nav-cta{white-space:nowrap}
+ .with-yard nav{gap:clamp(12px,calc(5vw - 46px),32px)}
+}
+@media(min-width:971px) and (max-width:1060px){
+ .with-yard{gap:10px}
+ .with-yard nav{font-size:12px;gap:10px}
+}
+.hero .yard-slide picture img{object-position:68% 50%}
+.yard-slide p{text-wrap:balance}
 @media(min-width:721px){
+ .hero .yard-slide[data-slide] picture img{object-position:76% 50%}
+ .yard-slide .glass{background:#121c2785}
+ .yard-slide .glass:hover{background:#121c27bd}
  .resort-slide picture:after{background:linear-gradient(90deg,#09131ee0 0%,#09131e96 27%,#09131e0a 58%,transparent),linear-gradient(0deg,#060d1680,transparent 23%)}
 }
 @media(max-width:720px){
+ .yard-slide[data-slide] .display{width:fit-content}
+ .yard-slide[data-slide] picture{top:clamp(-18px,8vw - 49px,0px)}
+ .hero .yard-slide picture img{object-position:60% 60%}
  .resort-slide picture img{object-position:72% 45%}
+}
+@media(max-width:375px){
+ .yard-slide .hero-actions .glass{padding-inline:0}
 }
 @media(max-width:465px){
  body[data-page=resort] .nav-cta span::before{content:'Расчёт'}

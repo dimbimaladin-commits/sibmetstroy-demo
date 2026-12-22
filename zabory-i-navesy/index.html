@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заборы и навесы — 3D-конструктор | СибМеталлСтрой</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://sibmetstroy-demo.netlify.app; img-src 'self' blob: data:; style-src 'self'; style-src-attr 'unsafe-inline'; script-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<link rel="icon" href="/sibmetstroy-demo/assets/mark.svg"><link rel="stylesheet" href="/sibmetstroy-demo/style.css">
+<link rel="stylesheet" href="/sibmetstroy-demo/tools.css">
+<link rel="stylesheet" href="/sibmetstroy-demo/zabory-i-navesy/yard.css"><link rel="stylesheet" href="/sibmetstroy-demo/zabory-i-navesy/export.css">
+<script type="module" src="/sibmetstroy-demo/zabory-i-navesy/yard.js"></script>
+</head>
+<body>
+<a href="#main" class="skip">К содержанию</a>
+<header id="top"><div class="wrap header-in with-yard">
+<a class="brand" href="/sibmetstroy-demo/" aria-label="СибМеталлСтрой, на главную"><img src="/sibmetstroy-demo/assets/company-logo.png" width="717" height="399" alt="СИБМЕТАЛЛСТРОЙ — Производственно-монтажная компания"></a>
+<nav id="nav" aria-label="Основное меню"><a href="/sibmetstroy-demo/">Главная</a><a href="/sibmetstroy-demo/vintovye-svai-barnaul/">Винтовые сваи</a><a href="#main" aria-current="page">Заборы и навесы</a><a href="/sibmetstroy-demo/modulnye-stroeniya/">Модульные строения</a><a href="/sibmetstroy-demo/bazy-otdyha/">Базы отдыха</a><a href="#estimate">Смета</a><a href="#contacts">Контакты</a></nav>
+<a href="#constructor" class="btn nav-cta"><span>К расчёту</span><i data-icon="up"></i></a>
+<button id="menu" class="icon-btn" aria-label="Меню" aria-controls="nav" aria-expanded="false"><i data-icon="menu"></i></button>
+</div></header>
+<main id="main" class="soft">
+<section class="hero inner-hero yard-hero" aria-labelledby="yard-title">
+ <div class="slide yard-slide">
+  <picture>
+   <source media="(max-width: 720px)" srcset="/sibmetstroy-demo/assets/yard-small.jpg" width="1200" height="800">
+   <img src="/sibmetstroy-demo/assets/yard.jpg" width="2060" height="763" fetchpriority="high" alt="Графитовый забор с деревянной калиткой и навес для автомобиля у загородного дома на закате">
+  </picture>
+  <div class="wrap hero-in"><div class="hero-copy">
+   <div class="location"><i data-icon="pin"></i> Барнаул</div>
+   <h1 class="display" id="yard-title">Заборы<br>и навесы</h1>
+   <p>Укажите размеры, подберите материал и цвет. Посмотрите проект в 3D и оцените стоимость.</p>
+   <div class="hero-actions">
+    <a class="btn orange" href="?mode=fence#constructor" data-design="fence">Рассчитать забор<i data-icon="arrow"></i></a>
+    <a class="btn glass" href="?mode=canopy#constructor" data-design="canopy">Подобрать навес<i data-icon="down"></i></a>
+   </div>
+  </div></div>
+ </div>
+ <div class="wrap hero-foot"><span class="art-label">Визуализация</span></div>
+</section>
+<section class="wrap yard" id="constructor" tabindex="-1" aria-labelledby="yard-builder-title">
+<div class="y-title">
+<h2 id="yard-builder-title">3D-конструктор</h2>
+<div class="y-actions"><span id="saved"></span><button data-action="load"><i data-icon="folder"></i>Открыть проект</button><button type="button" data-action="new" aria-haspopup="dialog"><i data-icon="undo"></i>Сбросить данные</button></div>
+</div>
+<p id="boot">Загружаем 3D-конструктор…</p>
+<div id="editor" hidden>
+<p class="y-note">Демоверсия. Цены ориентировочные. Стоимость и доступные варианты нужно уточнить у производителя.</p>
+<div class="y-modes" role="group" aria-label="Режим проектирования">
+<button data-mode="fence"><i data-icon="fence"></i><span>Проектирование забора</span><b>Забор</b></button>
+<button data-mode="canopy"><i data-icon="canopy"></i><span>Проектирование навеса</span><b>Навес</b></button>
+</div>
+<div class="y-grid">
+<section id="viewer" class="y-card" aria-label="Визуализация проекта">
+<div class="y-view-head"><div id="views" role="group" aria-label="Ракурс"></div><button data-action="full" aria-label="На весь экран" title="На весь экран"><i data-icon="enlarge"></i></button></div>
+<div id="viewport"><div id="scene"></div><div id="sketch" hidden></div></div>
+<div class="y-view-foot"><label class="y-check"><input type="checkbox" id="dims" checked>Размеры</label>
+<div class="y-tools"><button data-action="plus" title="Приблизить" aria-label="Приблизить"><i data-icon="plus"></i></button><button data-action="minus" title="Отдалить" aria-label="Отдалить"><i data-icon="minus"></i></button><button data-action="reset" title="Сбросить ракурс" aria-label="Сбросить ракурс"><i data-icon="reset"></i></button></div>
+<label id="pickSide" hidden>Сторона <select id="sideIndex"></select></label>
+<button data-action="image" aria-label="Сохранить вид"><i data-icon="photo"></i><span>Сохранить вид</span></button></div>
+<p id="viewhint"></p>
+</section>
+<section class="y-card" id="settings"><div id="tabs" role="group" aria-label="Параметры"></div>
+<div id="y-error" role="alert" hidden></div><div id="inputs"></div>
+</section>
+<aside class="y-card" id="summary"></aside>
+</div>
+<section id="estimate" class="y-card">
+<div class="y-heading"><h2>Подробная смета</h2><label class="y-check"><input type="checkbox" id="together">Забор и навес в одной смете</label></div>
+<div id="bill"></div>
+<details id="cut"><summary>Раскрой материалов<i data-icon="plus"></i></summary><div id="cuts"></div></details>
+<details id="spec"><summary>Параметры и размеры<i data-icon="plus"></i></summary><div id="params"></div></details>
+<div id="warnings"></div>
+</section>
+<section id="downloads" class="y-card">
+<div class="y-heading"><h2>Скачать проект</h2><small id="fileNote"></small></div>
+<div class="y-files">
+<button data-action="pdf"><i data-icon="pdf"></i>Скачать PDF</button><button data-action="excel"><i data-icon="table"></i>Скачать Excel</button>
+<button data-action="image"><i data-icon="photo"></i>Сохранить изображение</button>
+<button data-action="print"><i data-icon="printer"></i>Распечатать</button>
+<button data-action="save"><i data-icon="save"></i>Сохранить проект</button>
+<button data-action="load"><i data-icon="folder"></i>Открыть проект</button>
+</div>
+<input type="file" id="import" accept=".json,application/json" hidden>
+</section>
+<section id="request" class="y-card"><div><h2>Заявка на расчёт</h2>
+<p>Проверьте форму на примере своего проекта. Компания не получит заявку.</p></div><button class="btn orange" data-action="order">Проверить форму<i data-icon="arrow"></i></button>
+</section>
+</div>
+</section>
+</main>
+<footer id="contacts"><div class="wrap"><div class="footer-top"><div><h2>Контакты</h2><p><i data-icon="pin"></i> Барнаул</p>
+<p>Тел. +7 995 908-05-59 · sibmetall122@mail.ru</p></div><div class="contact-actions"><a class="btn orange" href="/sibmetstroy-demo/vintovye-svai-barnaul/#builder">Расчёт фундамента<i data-icon="up"></i></a><a class="btn glass" href="/sibmetstroy-demo/modulnye-stroeniya/#constructor">Собрать дом<i data-icon="up"></i></a></div></div>
+<small>Демоверсия. Заявки не передаются компании.</small></div></footer>
+<dialog id="y-dialog" aria-labelledby="dialogTitle"><button class="y-close" aria-label="Закрыть" data-action="close"><i data-icon="close"></i></button><div id="dialogBody"></div></dialog>
+<div id="toast" hidden role="status"></div>
+</body></html>

@@ -47,8 +47,10 @@ export const survey={"asOf":"15.12.2026",
   [72,15,"Барни 72",7200000]]}
 
 import {models,packages,fmt,withDemoGrid,demoPitches} from './domain.js'
+import {cabins,moduleKeys,isCabin,foundationObject} from './cabins.js'
+import * as company from './piles.js'
 export const cash=n=>fmt(n)+' ₽'
-export const homeKeys=['studio','compact','dacha','comfort','family','large','office']
+export const homeKeys=moduleKeys
 export const finishes={cedar:'Лиственница',gray:'Графит',ash:'Светлый ясень'}
 export const availableWalls=diam=>[...new Set(survey.rows.filter(r=>r[1]===diam).map(r=>r[3]))].sort((a,b)=>a-b)
 export const cleanBudget=()=>({qty:'',diam:108,len:2500,wall:'',install:true,own:false,unit:'',work:'',head:'',tie:'',shipping:'',byKm:false,km:'',perKm:'',extra:''})
@@ -108,15 +110,25 @@ export function normalizeBudget(input){
 }
 export function normalizeHome(input){
  const h=select(input,defaultHome())
- is(h.model,homeKeys);is(h.package,Object.keys(packages));is(h.finish,Object.keys(finishes))
+ is(h.model,Object.keys(models));is(h.package,Object.keys(packages));is(h.finish,Object.keys(finishes))
  is(h.depth,[0,1.5,3])
- for(const k of ['base','ground','shipping','nets','extra'])h[k]=h.own?(amount(h[k])??''):''
- if(h.own&&!h.base)fail('Укажите свою стоимость дома в рублях.')
  if(!canIncludeSite(h)||h.own)h.site=false
+ for(const k of ['base','ground','shipping','nets','extra']){
+   const entered=h.own||isCabin(h.model)&&h.site&&k!=='base'
+   h[k]=entered?(amount(h[k])??''):''
+ }
+ if(h.own&&!h.base)fail('Укажите свою стоимость '+(h.model==='sauna'?'бани':'дома')+' в рублях.')
  if(input.pileDemo!=null)h.pileDemo=normalizeDemo(input.pileDemo)
  return h
 }
 export function normalizeDemo(input){
+ if(input?.type!==undefined){
+   const params=select(input,company.defaultDemo())
+   is(params.pitch,demoPitches)
+   if(typeof params.type!=='string'||!params.type)fail('Уточните марку сваи.')
+   const mark=company.markByKey(company.markKey(params))
+   return {...mark,pitch:params.pitch,install:params.install,include:params.include}
+ }
  const d=select(input,defaultDemo())
  is(d.pitch,demoPitches)
  const {diam,len,wall}=normalizeBudget({diam:d.diam,len:d.len,wall:d.wall})
@@ -128,7 +140,7 @@ export function shape(h){
 }
 export function transfer(h){
  const m=shape(h)
- return {object:'module',length:String(m.length),width:String(m.width),extension:m.deck?{side:'bottom',span:String(m.length),depth:String(h.depth),position:50}:null}
+ return {object:foundationObject(h.model),length:String(m.length),width:String(m.width),extension:m.deck?{side:'bottom',span:String(m.length),depth:String(h.depth),position:50}:null}
 }
 function analog(h){
  const {area,deck}=shape(h)
@@ -139,6 +151,7 @@ function segment(h){
  return survey.bands.find(([min,max])=>total>=min&&total<=max)
 }
 export function canIncludeSite(h){
+ if(isCabin(h.model))return h.package==='finish'
  return h.model!=='office'&&h.package==='finish'&&!analog(h)&&!!segment(h)
 }
 const record=(category,provider,url,lines,excluded,details)=>({
@@ -180,14 +193,26 @@ export function estimatePiles(input){
 function estimateBuilding(input){
  const h=normalizeHome(input)
  const m=shape(h)
- const details=m.title+' · '+fmt(m.area)+' м²'+(m.deck?' + терраса '+fmt(m.deck)+' м²':' без террасы')
+ const kind=h.model==='sauna'?'Баня':'Дом'
+ const details=(h.model==='sauna'?'Баня «'+m.title+'»':m.title)+' · '+fmt(m.area)+' м²'+(m.deck?' + терраса '+fmt(m.deck)+' м²':' без террасы')
  const lines=[],excluded=[]
  if(h.own){
-   for(const [k,title] of [['base','Дом в выбранной комплектации'],['ground','Фундамент'],['shipping','Доставка и кран'],['nets','Внешние сети'],['extra','Доплаты']]){
+   for(const [k,title] of [['base',kind+' в выбранной комплектации'],['ground','Фундамент'],['shipping','Доставка и кран'],['nets','Внешние сети'],['extra','Доплаты']]){
       if(h[k]!=='')lines.push([title,h[k],h[k]])
       else excluded.push(title.toLowerCase())
    }
    return record('Личный бюджет','Свои суммы',null,lines,excluded,details)
+ }
+ if(isCabin(h.model)){
+   const excluded=h.depth?['настил террасы']:[]
+   const work=[]
+   for(const [key,name] of [['ground','Фундамент'],['shipping','Доставка и кран'],['nets','Внешние сети'],['extra','Другие доплаты']]){
+     if(h[key]!=='')work.push([name,h[key],h[key]])
+     else if(key!=='extra')excluded.push(name.toLowerCase())
+   }
+   if(h.package!=='finish')return record('По запросу','Комплектация уточняется',null,[],excluded,details)
+   const price=cabins[h.model].price
+   return {...record('Ориентировочная стоимость','Эскизная оценка',null,[[kind+' «'+m.title+'»',price,price],...work],excluded,details),preliminary:true}
  }
  const ref=analog(h)
  if(h.package!=='finish'||h.model==='office'||(!ref&&!segment(h))){
@@ -205,6 +230,11 @@ function estimateBuilding(input){
 }
 export function demoFoundation(plan,params){
  const d=normalizeDemo(params)
+ if(d.type){
+   const drawing=withDemoGrid(plan,d.pitch,company.markName(d))
+   const budget=company.normalizeBudget({...d,qty:drawing.demoGrid.points.length})
+   return {drawing,budget,estimate:company.estimatePiles(budget)}
+ }
  const drawing=withDemoGrid(plan,d.pitch,markName(d))
  const budget=normalizeBudget({...d,qty:drawing.demoGrid.points.length})
  const estimate=estimatePiles(budget)
@@ -215,24 +245,27 @@ export function estimateHome(input){
  const base=estimateBuilding(h)
  if(!h.pileDemo)return base
  const {drawing,estimate}=demoFoundation(transfer(h),h.pileDemo)
- const eligible=base.min!=null&&!h.site&&!h.own&&!base.from
+ const siteGround=h.site&&(!isCabin(h.model)||h.ground!=='')
+ const eligible=base.min!=null&&!siteGround&&!h.own&&!base.from
  const included=eligible&&h.pileDemo.include
- const reason=h.site?'Основание уже входит в работы на участке. Сваи второй раз не прибавляем.':
-   h.own?'В итог дома входят только введённые вами суммы.':base.from?'Состав цены аналога уточняется. Сваи показаны отдельно.':
-   base.min==null?'Цена дома уточняется. Сваи показаны отдельно.':included?'':'Сваи показаны отдельно от стоимости дома.'
+ const reason=siteGround?'Основание уже входит в работы на участке. Сваи второй раз не прибавляем.':
+   h.own?'В итог входят только введённые вами суммы.':base.from?'Состав цены аналога уточняется. Сваи показаны отдельно.':
+   base.min==null?'Цена комплектации уточняется. Сваи показаны отдельно.':included?'':'Сваи показаны отдельно от стоимости модуля.'
  const foundation={estimate,eligible,included,reason,pitch:drawing.demoGrid.pitch,engineering:false}
  if(!included)return {...base,foundation}
- return {...base,foundation,category:'Дом и сваи'+(h.pileDemo.install?' с монтажом':''),
+ return {...base,foundation,category:(h.model==='sauna'?'Баня':'Дом')+' и сваи'+(h.pileDemo.install?' с монтажом':''),
    min:base.min+estimate.min,max:base.max+estimate.max,
    lines:[...base.lines,['Сваи'+(h.pileDemo.install?' с монтажом':'')+' · '+estimate.quantity+' шт.',estimate.min,estimate.max]],
-   excluded:[...new Set([...base.excluded.filter(x=>x!=='фундамент'),...estimate.excluded,...(h.pileDemo.install?[]:['монтаж свай'])])]}
+   excluded:[...new Set([...base.excluded.filter(x=>x!=='фундамент'),
+     ...estimate.excluded.filter(x=>x!=='монтаж'&&(x!=='доставка'||h.shipping==='')),
+     ...(h.pileDemo.install?[]:['монтаж свай'])])]}
 }
 export function total(q){
  if(q.min==null)return q.category==='Сваи'?'Без количества':'По запросу'
- if(q.from)return 'от '+cash(q.min)
+ if(q.from||q.preliminary)return 'от '+cash(q.min)
  return q.min===q.max?cash(q.min):fmt(q.min)+' – '+cash(q.max)
 }
 export const moduleTariff={markKey,markName,markByKey,marks,estimatePiles}
-export const homeInfo=h=>[shape(h).title,fmt(shape(h).length)+' × '+fmt(shape(h).width)+' м',packages[h.package][0],
-  finishes[h.finish],h.mirror?'Вход слева':'Вход справа',h.panorama?'Панорамные окна':'Стандартные окна',
+export const homeInfo=h=>[h.model==='sauna'?'Баня «'+shape(h).title+'»':shape(h).title,fmt(shape(h).length)+' × '+fmt(shape(h).width)+' м',packages[h.package][0],
+  finishes[h.finish],h.mirror?'Зеркальный план':'Прямой план',h.panorama?'Панорамные окна':'Стандартные окна',
   h.depth?'Терраса '+fmt(shape(h).deck)+' м²':'Без террасы'].join(' · ')

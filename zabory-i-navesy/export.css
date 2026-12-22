@@ -1,0 +1,20 @@
+body.yard-print-open{overflow:hidden}
+.yard-print{position:fixed;inset:0;z-index:3000;overflow:auto;overscroll-behavior:contain;background:#333c46;padding:0 12px 24px}
+.yard-print-tools{position:sticky;top:0;display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;margin-inline:-12px;padding:12px;border-bottom:1px solid var(--line);box-shadow:0 2px 10px #0001}
+.yard-print-tools strong{font-size:16px;margin-right:2vw}
+.yard-print-tools small{padding-left:12px}
+.yard-print-tools .btn{min-height:44px;font-size:15px}
+.yard-print canvas{display:block;width:min(100%,850px);height:auto;margin:18px auto 0;background:#fff;box-shadow:0 5px 16px #0002}
+@media(max-width:580px){
+ .yard-print-tools{gap:7px;flex-wrap:wrap}
+ .yard-print-tools strong{text-align:center;width:100%;margin:0;font-size:14px}
+ .yard-print-tools .btn{font-size:14px;min-height:40px;padding-inline:16px}
+}
+@media print{
+ @page{size:A4 portrait;margin:0}
+ html:has(.yard-print),body.yard-print-open{background:white!important;overflow:visible!important;margin:0!important;padding:0!important;height:auto!important;width:auto!important;display:block!important}
+ body.yard-print-open>:not(.yard-print),.yard-print-tools{display:none!important}
+ .yard-print{position:static;overflow:visible;background:white;padding:0;margin:0;width:210mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .yard-print canvas{display:block;width:210mm;height:296.8mm;margin:0;box-shadow:none;break-inside:avoid}
+ .yard-print canvas+canvas{break-before:page}
+}

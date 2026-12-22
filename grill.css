@@ -1,0 +1,65 @@
+#grill:not(:empty){
+  display:grid;grid-template-columns:minmax(320px,.82fr) minmax(0,1.35fr);
+  column-gap:clamp(34px,5.25vw,90px);row-gap:24px;
+  padding-block:clamp(56px,6vw,94px);align-items:center
+}
+#grill .gb-intro{align-self:end}
+#grill .gb-kicker{display:block;color:var(--deep);font-size:15px;font-weight:650;margin-bottom:10px}
+#grill h2 span{white-space:nowrap}
+#grill .gb-intro p{margin-top:16px;max-width:48ch}
+#grill .gb-copy{align-self:start}
+#grill .gb-specs{font-size:15px;border-block:1px solid var(--line);margin:0 0 24px}
+#grill .gb-specs div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:13px 0}
+#grill .gb-specs div+div{border-top:1px solid var(--line)}
+#grill .gb-specs dt{color:var(--muted)}
+#grill .gb-specs dd{text-align:right;font-weight:610;letter-spacing:-.02em}
+#grill .gb-copy small{display:block;margin-top:16px;max-width:53ch;line-height:1.55}
+#grill .gb-preview{
+  grid-column:2;grid-row:1/3;min-width:0;overflow:hidden;
+  border:1px solid var(--line);border-radius:var(--rad);
+  background:linear-gradient(170deg,#fafcfd,#eef2f4 86%)
+}
+#grill .gb-bar,#grill .gb-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px 0}
+#grill .gb-tools{padding:0 18px 16px}
+#grill .gb-tabs{display:flex;border:1px solid var(--line);padding:3px;border-radius:10px;background:white;box-shadow:0 2px 8px #2c39470d}
+#grill .gb-tabs button{font-size:14px;font-weight:560;padding:0 16px;min-height:36px;border-radius:7px;line-height:1.2}
+#grill .gb-tabs [aria-pressed=true]{color:white;background:var(--ink)}
+#grill .gb-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-size:14px;font-weight:580;gap:8px;border-radius:50%;border:1px solid var(--line);background:white}
+#grill [data-gb=door]{border-radius:9px;padding:0 16px;min-height:44px;letter-spacing:-.02em;white-space:nowrap;flex-shrink:0}
+#grill .gb-turn{display:flex;gap:6px;align-items:center}
+#grill .gb-turn small{margin-right:8px}
+#grill .gb-stage{position:relative;width:100%;height:clamp(370px,33vw,512px);isolation:isolate}
+#grill .gb-stage canvas,#grill .gb-stage svg{display:block;position:absolute;inset:0;width:100%;height:100%;outline-offset:-3px}
+#grill .gb-stage canvas{touch-action:pan-y;cursor:grab}
+#grill .gb-stage canvas:active{cursor:grabbing}
+#grill .gb-notes{color:var(--muted);font-size:13px;line-height:1.45}
+#grill button:disabled{opacity:.55}
+@media(hover:hover){
+  #grill .gb-action:hover,#grill .gb-tabs button[aria-pressed=false]:hover{background:var(--soft);border-color:#b4bdc6}
+}
+@media(max-width:1100px){
+  #grill .gb-turn small{display:none}
+}
+@media(max-width:910px){
+  #grill:not(:empty){grid-template-columns:1fr}
+  #grill .gb-preview{grid-column:auto;grid-row:auto}
+  #grill .gb-stage{height:clamp(265px,64vw,472px)}
+  #grill .gb-intro p,#grill .gb-copy small{max-width:none}
+}
+@media(max-width:540px){
+  #grill:not(:empty){row-gap:18px}
+  #grill .gb-intro p{font-size:15px;margin-top:12px}
+  #grill .gb-tabs{flex:1}
+  #grill .gb-tabs button{flex:1 1 auto;padding-inline:5px;font-size:13px}
+  #grill .gb-bar{padding:10px 10px 0;gap:6px}
+  #grill .gb-tools{padding:0 10px 10px;gap:4px}
+  #grill .gb-tools:has(.gb-notes:not([hidden])){flex-flow:column-reverse;gap:12px}
+  #grill .gb-notes{text-align:center}
+  #grill [data-gb=door]{font-size:13px;padding:0 10px;gap:6px}
+  #grill .gb-copy .btn{width:100%}
+  #grill .gb-specs{font-size:14px;margin-bottom:18px}
+  #grill .gb-specs div{padding:11px 0}
+}
+@media(max-width:360px){
+  #grill [data-gb=door] svg{display:none}
+}

@@ -47,15 +47,8 @@ export async function saveTest(data,file,signal) {
  const key=JSON.stringify([request,data.contacts,data.config,data.budget,data.marks,data.autoPitch])
  const saved=await findReceipt(key,bytes)
  if(saved)return {ok:true,duplicate:true,id:saved.id}
- // Финансовые параметры примера остаются в текущей вкладке.
- if(data.resort){
-   const id=crypto.randomUUID()
-   if(receipts.length>=10)receipts.shift()
-   receipts.push({id,key,attachment:file||null})
-   return {ok:true,duplicate:false,id}
- }
- const answer={id:crypto.randomUUID()}
+ const id=crypto.randomUUID()
  if(receipts.length>=10)receipts.shift()
- receipts.push({...answer,key,source:data.source,config:data.config,budget:data.budget,marks:data.marks,autoPitch:data.autoPitch,attachment:file||null})
- return {ok:true,duplicate:false,id:answer.id}
+ receipts.push({id,key,attachment:file||null})
+ return {ok:true,duplicate:false,id}
 }

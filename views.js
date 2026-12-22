@@ -1,4 +1,6 @@
 import {shape} from './rates.js'
+import {isCabin} from './cabins.js'
+import {cabinPlan} from './cabinPlan.js'
 import {fmt} from './domain.js'
 
 const dec=v=>Number(v.toFixed(3))
@@ -15,6 +17,7 @@ const palettes={
 }
 // Parallel projection. All geometry is in metres, measured from the front left corner.
 export function houseView(h,id='house'){
+ if(h.model==='sauna')return cabinPlan(h,id)
  const {length:L,width:D}=shape(h),T=h.depth
  const faces=palettes[h.finish]
  const light='#edf1f3',metal='#232a32',dark='#111820',border='#3e454b'
@@ -126,6 +129,7 @@ export function houseView(h,id='house'){
 
 // Conceptual room layout. Clear dimensions, wall thickness and load paths need factory drawings.
 export function planView(h,id='floor'){
+ if(isCabin(h.model))return cabinPlan(h,id)
  const m=shape(h),W=m.length,D=m.width,T=h.depth,B=m.beds
  const k=Math.min(597/W,340/(D+T)),x=390-W*k/2,y=232-(D+T)*k/2
  const ink='#293742',thin='#86929a',oak='#e7d4be',warm='#f7eddf',accent='#ec5915'

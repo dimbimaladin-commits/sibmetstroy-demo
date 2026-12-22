@@ -1,3 +1,4 @@
+import {cabins} from './cabins.js'
 export const objects = {house:'Дом',bath:'Баня',terrace:'Терраса',module:'Модульное строение'}
 export const sides = {bottom:'Снизу',right:'Справа',top:'Сверху',left:'Слева'}
 export const packages = {
@@ -6,6 +7,8 @@ export const packages = {
   custom: ['Свой вариант','Опишите в комментарии пожелания к отделке и оснащению.']
 }
 export const models = {
+  ...cabins,
+  // Старые ключи нужны только для чтения ранее сохранённых расчётов.
   dacha:{title:'Дача',length:6,width:6,beds:1},
   compact:{title:'Компакт',length:6,width:4.5,beds:1},
   comfort:{title:'Комфорт',length:7,width:6,beds:1},
@@ -78,12 +81,14 @@ export function describe(v) {
   return `${v.objectName} · ${fmt(v.length)} × ${fmt(v.width)} м`+
     (e?` · Пристройка ${sides[e.side].toLowerCase()} ${fmt(e.span)} × ${fmt(e.depth)} м, отступ ${fmt(e.offset)} м`:'')+
     ` · Всего ${fmt(v.area)} м²`+(v.marks?.length?' · Отмечено вручную '+v.marks.length+' шт.':'')+
-    (v.demoGrid?' · Макет для оценки бюджета · '+v.demoGrid.points.length+' шт. · условный шаг до '+fmt(v.demoGrid.pitch)+' м':'')
+    (v.demoGrid?' · Макет для оценки бюджета · '+v.demoGrid.points.length+' шт. · '+
+      (v.demoGrid.customAxes?'межосевые расстояния заданы вручную':'условный шаг до '+fmt(v.demoGrid.pitch)+' м'):'')
 }
 // Отдельный сценарий для сравнения цен. Никогда не заполняет поле инженерного расчёта piles.
 export const demoPitches=[1.5,2,2.5,3]
-export const demoNotice='Демо для оценки бюджета. Грунт и нагрузки не учтены. Схема для монтажа требует расчёта инженера.'
-export function withDemoGrid(plan,pitch=2,mark=''){
+export const demoNotice='Демо для оценки бюджета. Схема для монтажа требует расчёта инженера по грунту и нагрузкам.'
+// Положения осей в метрах от начала стороны. Границы и число осей задаёт контур с исходным шагом.
+export function withDemoGrid(plan,pitch=2,mark='',axes=null){
   if(!demoPitches.includes(pitch))throw new RangeError('Выберите шаг макета из списка.')
   const {value:v}=evaluate(plan)
   if(!v)throw new RangeError('Проверьте контур постройки.')
@@ -93,17 +98,40 @@ export function withDemoGrid(plan,pitch=2,mark=''){
   const baseCount=(nx+1)*(ny+1),extraCount=(along+1)*out
   // Ограничение количества точек в интерактивном эскизе, до генерации SVG.
   if(baseCount+extraCount>900)throw new RangeError('Более 900 точек. Увеличьте шаг макета или выберите ручной ввод.')
+  let customAxes=false
+  const invalid=()=>{throw new RangeError('Проверьте межосевые расстояния и размеры контура.')}
+  function line(length,n,values){
+    const regular=Array.from({length:n+1},(_,i)=>round(i*length/n))
+    if(axes==null)return regular
+    if(!Array.isArray(values)||values.length!==n+1||values[0]!==0||values[n]!==length)invalid()
+    for(let i=1;i<=n;i++){
+      const current=values[i]
+      if(!Number.isFinite(current)||current!==round(current)||round(current-values[i-1])<.001)invalid()
+      if(current!==regular[i])customAxes=true
+    }
+    return [...values]
+  }
+  if(axes!=null&&!e&&axes.extension!=null)invalid()
+  const x=line(v.length,nx,axes?.x),y=line(v.width,ny,axes?.y)
+  const extension=e?{along:line(e.span,along,axes?.extension?.along),out:line(e.depth,out,axes?.extension?.out)}:null
   const points=[]
   const add=(x,y)=>points.push({x:round(x),y:round(y)})
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)add(v.length*i/nx,v.width*j/ny)
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)add(x[i],y[j])
   // Нулевой ряд пристройки совпадает со стеной дома. Учитываем только внешние ряды.
   if(e)for(let j=1;j<=out;j++)for(let i=0;i<=along;i++){
-    const a=e.offset+e.span*i/along,d=e.depth*j/out
+    const a=e.offset+extension.along[i],d=extension.out[j]
     if(vertical(e.side))add(e.side==='left'?-d:v.length+d,a)
     else add(a,e.side==='top'?-d:v.width+d)
   }
   const label=/^(СВС|СВЛ|СВЛШ)-\d{2,3}×\d{4} · \d(,\d)? мм$/.test(mark)?mark:''
-  return {...v,demoGrid:{pitch,mark:label,baseCount,extraCount,points,method:'budget-grid-v1',engineering:false}}
+  return {...v,demoGrid:{pitch,mark:label,baseCount,extraCount,points,axes:{x,y,extension},customAxes,method:'budget-grid-v1',engineering:false}}
+}
+export const axisGaps=values=>values.slice(1).map((x,i)=>round(x-values[i]))
+export function axisSummary(axes){
+  const gaps=values=>axisGaps(values).map(fmt).join(' / ')+' м'
+  const result=['X · '+gaps(axes.x),'Y · '+gaps(axes.y)]
+  if(axes.extension)result.push('Пристройка вдоль стены · '+gaps(axes.extension.along),'Пристройка от стены · '+gaps(axes.extension.out))
+  return result
 }
 // Координаты относятся к левому верхнему углу основного прямоугольника.
 // Проверяется только попадание в контур. Это пользовательские отметки с готового плана.
@@ -153,12 +181,16 @@ export function sketch(v,id='plan') {
       (vert?ruler(ex+(side==='right'?ew:0),ey,eh,side==='right'?-14:14,e.span,true):ruler(ex,ey+(side==='bottom'?eh:0),ew,side==='bottom'?14:-14,e.span))
   }
   const grid=v.demoGrid
+  const spacing=grid?.customAxes?axisSummary(grid.axes):[]
+  const notes=spacing.filter(line=>line.length<=58)
+  const footer=grid?.mark?330:316
   const radius=grid?Math.min(5.6,Math.max(1.2,k*grid.pitch*.16)):5
   const points=(v.marks||grid?.points||v.piles)?.map((p,j)=>`<circle data-pin="${j}" cx="${x+p.x*k}" cy="${y+p.y*k}" r="${radius}" fill="${grid&&j>=grid.baseCount?'#cd470b':'#142636'}" stroke="#fff" stroke-width="${Math.min(1.5,radius*.32)}"${grid?' pointer-events="none"':''}/>`).join('')||''
   const guides=grid?'<g fill="none" stroke="#5d778d" stroke-width=".8" stroke-dasharray="3 3" opacity=".58" pointer-events="none">'+
     grid.points.slice(0,grid.baseCount).map(p=>p.x===0&&p.y>0&&p.y<v.width?`<path d="M${x} ${y+k*p.y}h${w}"/>`:p.y===0&&p.x>0&&p.x<v.length?`<path d="M${x+p.x*k} ${y}v${h}"/>`:'').join('')+'</g>':''
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 ${grid?.mark?330:316}" role="img" aria-label="${describe(v)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 ${footer+notes.length*16}" role="img" aria-label="${describe(v)}">
     <title>${describe(v)}</title>
+    ${spacing.length?'<desc>Межосевые расстояния. '+spacing.join('. ')+'</desc>':''}
     <defs>
       <pattern id="${id}Grid" width="17" height="17" patternUnits="userSpaceOnUse"><path d="M0 17V0H17" fill="none" stroke="#d8dee2" stroke-width="0.9"/></pattern>
       <pattern id="${id}Hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#ffeadb"/><path d="M0 0V8" stroke="#ffb88f" stroke-width="2"/></pattern>
@@ -172,5 +204,6 @@ export function sketch(v,id='plan') {
       ${w>150&&h>48&&!points?`<text x="${x+w/2}" y="${y+h/2+6}" font-size="18">${fmt(v.baseArea)} м²</text>`:''}
       <text x="220" y="303" font-size="14" fill="#5a6570">${grid?.mark?grid.mark+' · '+grid.points.length+' шт.':grid?'Макет · '+grid.points.length+' шт. · Только для оценки бюджета':(v.marks?.length?'Ваши отметки · '+v.marks.length+' шт.  ·  ':e?`Пристройка ${fmt(e.span)} × ${fmt(e.depth)} м  ·  `:'')+'Всего '+fmt(v.area)+' м²'}</text>
       ${grid?.mark?'<text x="220" y="322" font-size="12" fill="#5a6570">Макет · Только для оценки бюджета</text>':''}
+      ${notes.map((line,i)=>`<text x="220" y="${footer+12+i*16}" font-size="11.5" fill="#33495a">${line}</text>`).join('')}
     </g></svg>`
 }

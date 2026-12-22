@@ -77,10 +77,33 @@ export const catalog = [
   ["СВЛШ",108,3.5,300,6000,8700,600,2000,11300],
 ].map(([type,diam,wall,blade,len,unit,head,work,full])=>Object.freeze({type,diam,wall,blade,len,unit,head,work,full}))
 
-export const charges=Object.freeze({
- angle:900,plate:100,wallFrom:200,extension:1100,blade:490,
- city:1500,suburb:2500,radius:50,perKm:30
-})
+export const charges=Object.freeze({angle:900,plate:100,wallFrom:200,extension:1100,blade:490})
+export const headSize=diam=>diam===57?150:200
+export const headDimensions=diam=>headSize(diam)+' × '+headSize(diam)+' × 4 мм'
+export const wallKinds={open:'Без стен · терраса',light:'Лёгкий каркас · веранда',frame:'Каркас · дом или баня',timber:'Брус свыше 150 мм',blocks:'Стеновые блоки',metal:'Тяжёлый металлокаркас'}
+export const groundKinds={sand:'Песок',sandyLoam:'Супесь',loam:'Суглинок',clay:'Глина',marsh:'Болотистый',rock:'Каменистый',normal:'Обычный / не знаю'}
+// Группы применений и ассортимент из прайса. Смена группы не выбирает
+// глубину погружения и не подменяет расчёт фундамента.
+export function recommendPile({material,soil,len=2500}){
+ if(!Object.hasOwn(wallKinds,material)||!Object.hasOwn(groundKinds,soil)||soil==='normal')return null
+ let diam=({open:57,light:76,frame:89,timber:108,blocks:108,metal:108})[material]
+ if(soil==='marsh'&&diam===108)return {blocked:true,reason:'В прайсе нет двухлопастной сварной сваи для тяжёлых стен. Подбор требует проверки специалистом.'}
+ if(soil==='marsh'&&diam===57)diam=76
+ const type=soil==='rock'?'СВЛШ':diam===57||diam===108?'СВЛ':'СВС'
+ const mark=markByKey(markKey({type,diam,len}))
+ return {mark,secondBlade:soil==='marsh'}
+}
+export function applySelection(b){
+ const pick=recommendPile(b)
+ if(pick&&!pick.blocked)Object.assign(b,pick.mark)
+ b.manualMark=false
+}
+export function markChanged(b){
+ const pick=recommendPile(b)
+ b.manualMark=!!(pick&&(pick.blocked||pick.mark.type!==b.type||pick.mark.diam!==b.diam))
+}
+export const blockedSelection=b=>!b.manualMark&&recommendPile(b)?.blocked
+export const withBlade=b=>b.soil==='marsh'&&b.type==='СВС'
 export const terms={
  install:'Монтаж включает разбивку поля, подготовку приямков, вкручивание, нивелировку, обрезку в уровень, засыпку ЦПС, приваривание оголовков и подкраску сварных швов.',
  separate:'Цементно-песчаная смесь (ЦПС) оплачивается отдельно. Проживание бригады обеспечивает заказчик.',
@@ -118,7 +141,7 @@ export function fromModule(key){
  const match=/^(57|76|89|108)-(2000|2500|3000)-(3|3\.5|4|6)$/.exec(key)
  return match?markByKey(markKey({diam:+match[1],len:+match[2]})):null
 }
-export const cleanBudget=()=>({qty:'',type:'',diam:108,len:2500,wall:'',install:true,own:false,unit:'',work:'',head:'',tie:'',shipping:'',byKm:false,km:'',perKm:charges.perKm,extra:''})
+export const cleanBudget=()=>({qty:'',type:'',diam:108,len:2500,wall:'',install:true,own:false,unit:'',work:'',head:'',tie:'',shipping:'',address:'',deliveryToken:'',extra:'',material:'',soil:'',manualMark:false})
 function amount(v,max=999999999){
  if(v==='')return ''
  if(!['number','string'].includes(typeof v)||!/^\d{1,9}$/.test(String(v))||Number(v)>max)invalid('Введите целую сумму в рублях.')
@@ -143,17 +166,15 @@ export function normalizeBudget(input){
  if(!b.own)b.unit=b.work=''
  if(!b.install)b.work=''
  if(b.own&&(!b.unit||(b.install&&!b.work)))invalid('Укажите свою цену за изделие и выбранные работы.')
- if(b.byKm){
-   b.shipping=''
-   b.km=amount(b.km,99999)
-   if(b.km==='')invalid('Укажите расстояние от Барнаула до объекта в одну сторону.')
-   b.perKm=b.km<=charges.radius?charges.perKm:amount(b.perKm,99999)
-   if(!b.perKm)invalid('Укажите ставку за километр.')
- }else{
-   b.shipping=amount(b.shipping)
-   b.km=''
-   b.perKm=charges.perKm
- }
+ if(input.byKm||input.km||input.perKm)invalid('Для доставки укажите адрес объекта.')
+ if(typeof b.material!=='string'||(b.material&&!Object.hasOwn(wallKinds,b.material))||
+    typeof b.soil!=='string'||(b.soil&&!Object.hasOwn(groundKinds,b.soil)))invalid('Проверьте материал стен и грунт.')
+ if(blockedSelection(b))invalid(recommendPile(b).reason+' Выберите марку вручную для сравнения цен.')
+ const pick=recommendPile(b)
+ if(pick?.mark&&!b.manualMark&&(pick.mark.type!==b.type||pick.mark.diam!==b.diam))invalid('Обновите подбор марки по стенам и грунту.')
+ b.shipping=amount(b.shipping)
+ if(typeof b.address!=='string'||b.address.length>300||typeof b.deliveryToken!=='string'||b.deliveryToken.length>800)invalid('Проверьте адрес доставки.')
+ if(b.shipping!==''?(!b.address.trim()||!b.deliveryToken):!!(b.address||b.deliveryToken))invalid('Рассчитайте доставку по адресу заново.')
  return b
 }
 export function estimatePiles(input){
@@ -162,33 +183,33 @@ export function estimatePiles(input){
  const work=b.install?(b.own?b.work:r.work):0
  // Ручное значение заменяет цену одного оголовка. При своих ставках пустое поле не начисляется.
  const head=b.head!==''?b.head:b.own?0:r.head
- const perUnit=price+head+work
+ const extraBlade=withBlade(b)?charges.blade:0
+ const perUnit=price+head+work+extraBlade
  const lines=[],excluded=[]
  const add=(name,sum)=>lines.push([name,sum,sum])
  const per=(name,sum)=>add(name+' · '+count+' × '+money(sum),count*sum)
  if(count){
    per('Сваи',price)
-   if(head)per('Оголовки',head)
+   if(head)per('Оголовки '+headDimensions(r.diam),head)
    else excluded.push('оголовки')
+   if(extraBlade)per('Дополнительная лопасть',extraBlade)
    if(b.install)per('Монтаж',work)
    else excluded.push('монтаж')
    if(b.tie!=='')add('Ростверк',b.tie)
    else excluded.push('ростверк')
-   if(b.byKm){
-     if(b.km===0)add('Доставка по Барнаулу',charges.city)
-     else if(b.km<=charges.radius)add('Доставка в пригород',charges.suburb)
-     else add('Доставка · '+fmt(b.km)+' км × 2 × '+money(b.perKm),b.km*2*b.perKm)
-   }else if(b.shipping!=='')add('Доставка',b.shipping)
+   if(b.shipping!=='')add('Доставка',b.shipping)
    else excluded.push('доставка')
    if(b.extra!=='')add('Прочие работы',b.extra)
    if(b.install)excluded.push('ЦПС','аренда спецтехники','проживание')
  }
  const sum=count?lines.reduce((s,[,v])=>s+v,0):null
- const details=r.type+' Ø'+r.diam+' × '+r.len+' мм · стенка '+fmt(r.wall)+' мм · лопасть Ø'+r.blade+' мм'
+ const site=[wallKinds[b.material],groundKinds[b.soil],b.manualMark?'Марка выбрана вручную':''].filter(Boolean).join(' · ')
+ const details=r.type+' Ø'+r.diam+' × '+r.len+' мм · стенка '+fmt(r.wall)+' мм · лопасть Ø'+r.blade+' мм'+(extraBlade?' · вторая лопасть':'')+' · оголовок '+headDimensions(r.diam)+(site?' · '+site:'')
  const note=b.install?(r.len>3000?'Свыше 3 м спецтехника оплачивается отдельно. ':'')+'ЦПС оплачивается отдельно. Проживание бригады обеспечивает заказчик.':'Монтаж не включён.'
  return {category:'Сваи',provider:b.own?'Свои ставки':'СибМеталлСтрой',url:null,asOf:null,companyQuote:false,
    tariff:'company',type:r.type,blade:r.blade,mark:markName(b),code:keyOf(r),quantity:count||null,
    details,lines,excluded,min:sum,max:sum,price,priceMax:price,head,work,perUnit,perUnitMax:perUnit,note,
-   manualHead:b.head!==''&&b.head!==r.head,hasExtras:b.byKm||[b.tie,b.shipping,b.extra].some(x=>x!=='')}
+   extraBlade,headSize:headDimensions(r.diam),address:b.address,shipping:b.shipping,
+   manualHead:b.head!==''&&b.head!==r.head,hasExtras:[b.tie,b.shipping,b.extra].some(x=>x!=='')}
 }
 export const companyTariff={marks,markKey,markName,markByKey,estimatePiles}
